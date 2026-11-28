@@ -96,7 +96,7 @@ pipeline {
                     docker create ^
                       --name %CONTAINER_NAME% ^
                       --env-file "%ENV_FILE%" ^
-                      -p 4173:4173 ^
+                      -p 5173:5173 ^
                       -p 5001:5001 ^
                       %IMAGE_NAME%:latest
 

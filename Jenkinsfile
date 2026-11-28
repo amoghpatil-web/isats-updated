@@ -48,15 +48,11 @@ pipeline {
         set PGPASSWORD=5BANWgkaobFm9At
         set PGDATABASE=postgres
         set APP_PGUSER=isats_public.velblxjwkzpnlqqwhojy
-set APP_PGPASSWORD=5BANWgkaobFm9Atpus
-
-# Authentication workflow
-set AUTH_PGUSER=isats_auth.velblxjwkzpnlqqwhojy
-set AUTH_PGPASSWORD=5BANWgkaobFm9Atau
-
-# Admin workflow
-set ADMIN_PGUSER=isats_admin.velblxjwkzpnlqqwhojy
-set ADMIN_PGPASSWORD=5BANWgkaobFm9At
+        set APP_PGPASSWORD=5BANWgkaobFm9Atpus
+        set AUTH_PGUSER=isats_auth.velblxjwkzpnlqqwhojy
+        set AUTH_PGPASSWORD=5BANWgkaobFm9Atau
+        set ADMIN_PGUSER=isats_admin.velblxjwkzpnlqqwhojy
+        set ADMIN_PGPASSWORD=5BANWgkaobFm9At
         npm test
         '''
     }

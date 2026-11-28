@@ -1,32 +1,35 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pool } from './db.js';
+import pg from 'pg';
+import { config } from './config.js';
 
+const { Pool } = pg;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const migrationsDir = path.join(here, 'migrations');
 
+if (!config.migrationPg.host || !config.migrationPg.user || !config.migrationPg.password) {
+  throw new Error('Set MIGRATION_PGUSER and MIGRATION_PGPASSWORD only in the migration command environment.');
+}
+const migrationPool = new Pool(config.migrationPg);
+
 async function runMigrations() {
-  await pool.query(`
+  await migrationPool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       name TEXT PRIMARY KEY,
       applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
 
-  const files = (await fs.readdir(migrationsDir))
-    .filter((name) => name.endsWith('.sql'))
-    .sort();
-
+  const files = (await fs.readdir(migrationsDir)).filter((name) => name.endsWith('.sql')).sort();
   for (const name of files) {
-    const existing = await pool.query('SELECT 1 FROM schema_migrations WHERE name = $1', [name]);
+    const existing = await migrationPool.query('SELECT 1 FROM schema_migrations WHERE name = $1', [name]);
     if (existing.rowCount) {
       console.log(`Skipping already applied migration: ${name}`);
       continue;
     }
-
     const sql = await fs.readFile(path.join(migrationsDir, name), 'utf8');
-    const client = await pool.connect();
+    const client = await migrationPool.connect();
     try {
       await client.query('BEGIN');
       await client.query(sql);
@@ -48,5 +51,5 @@ try {
   console.error('Database migration failed:', error.message);
   process.exitCode = 1;
 } finally {
-  await pool.end();
+  await migrationPool.end();
 }

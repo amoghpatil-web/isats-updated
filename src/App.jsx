@@ -20,6 +20,8 @@ import ContactUsPage from '@/pages/ContactUsPage.jsx';
 
 import Login from '@/pages/Login.jsx';
 import Register from '@/pages/Register.jsx';
+import ForgotPassword from '@/pages/ForgotPassword.jsx';
+import ResetPassword from '@/pages/ResetPassword.jsx';
 import Profile from '@/pages/Profile.jsx';
 import Admin from '@/pages/Admin.jsx';
 
@@ -795,6 +797,11 @@ function MainWebsite() {
         {/* Authentication */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />}
+        />
+
+        <Route path="/reset-password" element={<ResetPassword />} />
+
 
         {/* Administrator */}
         <Route path="/admin/login" element={<Login />} />

@@ -1,8 +1,8 @@
-import { pool } from './db.js';
+import { adminPool as pool } from './db.js';
 
 // Comma-separated list in .env, e.g. ADMIN_EMAILS=isats.sales1@gmail.com
 const adminEmails = () =>
-  (process.env.ADMIN_EMAILS || 'isats.sales@gmail.com')
+  (process.env.ADMIN_EMAILS || '')
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);

@@ -104,6 +104,7 @@ export default function Login() {
             <button className="isats-auth-submit" type="submit" disabled={busy}>{busy ? 'Signing in...' : <>Sign in <ArrowRight size={17} /></>}</button>
           </form>
 
+          <p className="isats-auth-switch"><Link to="/forgot-password">Forgot password?</Link></p>
           <p className="isats-auth-switch">Don't have an account? <Link to="/register">Create an account</Link></p>
           <div className="isats-auth-security"><ShieldCheck size={16} /><span>Your account information is handled securely.</span></div>
         </div>

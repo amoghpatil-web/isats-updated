@@ -1,7 +1,10 @@
 
-import { pool } from './db.js';
+import { adminPool as pool } from './db.js';
 import { getCurrentSession } from './auth.js';
 import { isAdminUser } from './admin.js';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const DOC_KEY_RE = /^[a-zA-Z0-9_-]{1,80}$/;
 
 const ALLOWED_STATUSES = new Set([
   'new',
@@ -84,8 +87,17 @@ export async function handleAdminApplications(
     );
 
     if (req.method === 'GET' && documentMatch) {
-      const applicationId = decodeURIComponent(documentMatch[1]);
-      const docKey = decodeURIComponent(documentMatch[2]);
+      let applicationId;
+      let docKey;
+      try {
+        applicationId = decodeURIComponent(documentMatch[1]);
+        docKey = decodeURIComponent(documentMatch[2]);
+      } catch {
+        return sendJson(res, 400, { ok: false, error: 'Invalid document identifier.' });
+      }
+      if (!UUID_RE.test(applicationId) || !DOC_KEY_RE.test(docKey)) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid document identifier.' });
+      }
 
       const result = await pool.query(
         `SELECT file_name, content, size_bytes
@@ -123,7 +135,15 @@ export async function handleAdminApplications(
     );
 
     if (req.method === 'PATCH' && statusMatch) {
-      const applicationId = decodeURIComponent(statusMatch[1]);
+      let applicationId;
+      try {
+        applicationId = decodeURIComponent(statusMatch[1]);
+      } catch {
+        return sendJson(res, 400, { ok: false, error: 'Invalid application ID.' });
+      }
+      if (!UUID_RE.test(applicationId)) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid application ID.' });
+      }
       const body = await readJson(req);
 
       if (!ALLOWED_STATUSES.has(body.status)) {
@@ -162,7 +182,15 @@ export async function handleAdminApplications(
     );
 
     if (req.method === 'GET' && applicationMatch) {
-      const applicationId = decodeURIComponent(applicationMatch[1]);
+      let applicationId;
+      try {
+        applicationId = decodeURIComponent(applicationMatch[1]);
+      } catch {
+        return sendJson(res, 400, { ok: false, error: 'Invalid application ID.' });
+      }
+      if (!UUID_RE.test(applicationId)) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid application ID.' });
+      }
 
       const result = await pool.query(
         `SELECT

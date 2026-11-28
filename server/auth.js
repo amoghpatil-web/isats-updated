@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { isAdminUser } from './admin.js';
 import { promisify } from 'node:util';
-import { pool } from './db.js';
+import { authPool as pool } from './db.js';
 import { config } from './config.js';
 
 const scrypt = promisify(crypto.scrypt);

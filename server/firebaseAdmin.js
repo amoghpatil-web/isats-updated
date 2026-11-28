@@ -1,14 +1,9 @@
-
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import dotenv from 'dotenv';
-import {
-  applicationDefault,
-  getApps,
-  initializeApp,
-} from 'firebase-admin/app';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -24,12 +19,28 @@ const credentialPath = process.env.GOOGLE_APPLICATION_CREDENTIALS
   ? path.resolve(projectRoot, process.env.GOOGLE_APPLICATION_CREDENTIALS)
   : null;
 
+// Try to load the service account. A missing or invalid file does not crash
+// the server; it falls back to token-only verification (see below).
 let serviceAccount = null;
 
 if (credentialPath && fs.existsSync(credentialPath)) {
-  serviceAccount = JSON.parse(
-    fs.readFileSync(credentialPath, 'utf8')
-  );
+  try {
+    const parsed = JSON.parse(fs.readFileSync(credentialPath, 'utf8'));
+
+    if (parsed?.type === 'service_account' && parsed.private_key && parsed.client_email) {
+      serviceAccount = parsed;
+    } else {
+      console.warn(
+        '[firebaseAdmin] Service-account file is JSON but is missing required fields.'
+      );
+    }
+  } catch {
+    console.warn(
+      '[firebaseAdmin] Service-account file is not valid JSON. Check the isats-firebase credential.'
+    );
+  }
+} else {
+  console.warn('[firebaseAdmin] Service-account file was not found.');
 }
 
 const projectId =
@@ -42,26 +53,27 @@ if (!projectId) {
   );
 }
 
-if (
-  !credentialPath ||
-  !fs.existsSync(credentialPath)
-) {
-  throw new Error(
-    'Firebase service-account file was not found. Check GOOGLE_APPLICATION_CREDENTIALS in the root .env.'
-  );
-}
-
-if (serviceAccount.project_id !== projectId) {
+if (serviceAccount && serviceAccount.project_id !== projectId) {
   throw new Error(
     'FIREBASE_PROJECT_ID does not match the service-account project_id.'
   );
 }
 
+// Full mode needs a valid key; reduced mode only needs the project ID.
+const hasServiceAccount = Boolean(serviceAccount);
+
+if (!hasServiceAccount) {
+  console.warn(
+    '[firebaseAdmin] Running WITHOUT a service account. Token signature, expiry and audience are verified, but revoked sessions and disabled accounts are NOT checked.'
+  );
+}
+
 if (!getApps().length) {
-  initializeApp({
-    credential: applicationDefault(),
-    projectId,
-  });
+  initializeApp(
+    hasServiceAccount
+      ? { credential: cert(serviceAccount), projectId }
+      : { projectId }
+  );
 }
 
 export async function verifyFirebaseGoogleToken(idToken) {
@@ -75,8 +87,9 @@ export async function verifyFirebaseGoogleToken(idToken) {
 
   const firebaseAuth = getAuth();
 
-  // Verify token signature, expiry, revocation and project audience.
-  const decoded = await firebaseAuth.verifyIdToken(idToken, true);
+  // Verify token signature, expiry and project audience.
+  // The revocation check (second argument) needs service-account credentials.
+  const decoded = await firebaseAuth.verifyIdToken(idToken, hasServiceAccount);
 
   if (
     decoded.firebase?.sign_in_provider !== 'google.com' ||
@@ -86,28 +99,44 @@ export async function verifyFirebaseGoogleToken(idToken) {
     throw new Error('A verified Google account is required.');
   }
 
-  const firebaseUser = await firebaseAuth.getUser(decoded.uid);
+  // Full mode: look the user up and cross-check the Google identity.
+  if (hasServiceAccount) {
+    const firebaseUser = await firebaseAuth.getUser(decoded.uid);
 
-  if (firebaseUser.disabled) {
-    throw new Error('This Firebase account is disabled.');
+    if (firebaseUser.disabled) {
+      throw new Error('This Firebase account is disabled.');
+    }
+
+    const googleIdentity = firebaseUser.providerData.find(
+      (provider) => provider.providerId === 'google.com'
+    );
+
+    if (
+      !googleIdentity?.uid ||
+      !googleIdentity.email ||
+      googleIdentity.email.toLowerCase() !==
+        decoded.email.toLowerCase()
+    ) {
+      throw new Error('Google account identity could not be verified.');
+    }
+
+    return {
+      sub: googleIdentity.uid,
+      email: decoded.email,
+      name: firebaseUser.displayName || decoded.name || '',
+    };
   }
 
-  const googleIdentity = firebaseUser.providerData.find(
-    (provider) => provider.providerId === 'google.com'
-  );
+  // Reduced mode: use the identity claims inside the verified token.
+  const googleUid = decoded.firebase?.identities?.['google.com']?.[0];
 
-  if (
-    !googleIdentity?.uid ||
-    !googleIdentity.email ||
-    googleIdentity.email.toLowerCase() !==
-      decoded.email.toLowerCase()
-  ) {
+  if (!googleUid) {
     throw new Error('Google account identity could not be verified.');
   }
 
   return {
-    sub: googleIdentity.uid,
+    sub: googleUid,
     email: decoded.email,
-    name: firebaseUser.displayName || decoded.name || '',
+    name: decoded.name || '',
   };
 }

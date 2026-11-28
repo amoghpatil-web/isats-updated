@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -9,11 +8,11 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
-   environment {
-    IMAGE_NAME = 'isats-app'
-    CONTAINER_NAME = 'isats-container'
-    PATH = "C:\\Users\\pc\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
-}
+    environment {
+        IMAGE_NAME = 'isats-app'
+        CONTAINER_NAME = 'isats-container'
+        PATH = "C:\\Users\\pc\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
+    }
 
     stages {
 
@@ -38,9 +37,12 @@ pipeline {
             }
         }
 
-               stage('Run Tests') {
+        stage('Run Tests') {
             steps {
                 echo 'Running ISATS tests...'
+                // Dummy values only: the tests never connect to a database,
+                // but server/config.js refuses to load without these variables.
+                // Real credentials belong in the isats-env Jenkins credential.
                 bat '''
                 set PGHOST=localhost
                 set PGPORT=5432

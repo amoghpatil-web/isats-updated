@@ -39,11 +39,18 @@ pipeline {
         }
 
         stage('Run Tests') {
-            steps {
-                echo 'Running ISATS tests...'
-                bat 'npm test'
-            }
-        }
+    steps {
+        echo 'Running ISATS tests...'
+        bat '''
+        set PGHOST=localhost
+        set PGPORT=5432
+        set PGUSER=test
+        set PGPASSWORD=test
+        set PGDATABASE=test
+        npm test
+        '''
+    }
+}
 
         stage('Build Docker Image') {
             steps {

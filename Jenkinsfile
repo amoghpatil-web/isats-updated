@@ -9,10 +9,11 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
-    environment {
-        IMAGE_NAME = 'isats-app'
-        CONTAINER_NAME = 'isats-container'
-    }
+   environment {
+    IMAGE_NAME = 'isats-app'
+    CONTAINER_NAME = 'isats-container'
+    PATH = "C:\\Users\\pc\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
+}
 
     stages {
 

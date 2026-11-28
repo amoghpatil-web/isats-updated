@@ -38,25 +38,25 @@ pipeline {
             }
         }
 
-        stage('Run Tests') {
-    steps {
-        echo 'Running ISATS tests...'
-        bat '''
-        set PGHOST=localhost
-        set PGPORT=5432
-        set PGUSER=postgres.velblxjwkzpnlqqwhojy
-        set PGPASSWORD=5BANWgkaobFm9At
-        set PGDATABASE=postgres
-        set APP_PGUSER=isats_public.velblxjwkzpnlqqwhojy
-        set APP_PGPASSWORD=5BANWgkaobFm9Atpus
-        set AUTH_PGUSER=isats_auth.velblxjwkzpnlqqwhojy
-        set AUTH_PGPASSWORD=5BANWgkaobFm9Atau
-        set ADMIN_PGUSER=isats_admin.velblxjwkzpnlqqwhojy
-        set ADMIN_PGPASSWORD=5BANWgkaobFm9At
-        npm test
-        '''
-    }
-}
+               stage('Run Tests') {
+            steps {
+                echo 'Running ISATS tests...'
+                bat '''
+                set PGHOST=localhost
+                set PGPORT=5432
+                set PGUSER=test
+                set PGPASSWORD=test
+                set PGDATABASE=test
+                set APP_PGUSER=app_test
+                set APP_PGPASSWORD=app_test_pw
+                set AUTH_PGUSER=auth_test
+                set AUTH_PGPASSWORD=auth_test_pw
+                set ADMIN_PGUSER=admin_test
+                set ADMIN_PGPASSWORD=admin_test_pw
+                npm test
+                '''
+            }
+        }
 
         stage('Build Docker Image') {
             steps {

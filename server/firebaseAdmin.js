@@ -3,7 +3,11 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import dotenv from 'dotenv';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import {
+  applicationDefault,
+  getApps,
+  initializeApp,
+} from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -69,11 +73,10 @@ if (!hasServiceAccount) {
 }
 
 if (!getApps().length) {
-  initializeApp(
-    hasServiceAccount
-      ? { credential: cert(serviceAccount), projectId }
-      : { projectId }
-  );
+  initializeApp({
+    credential: applicationDefault(),
+    projectId,
+  });
 }
 
 export async function verifyFirebaseGoogleToken(idToken) {

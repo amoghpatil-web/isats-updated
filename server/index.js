@@ -1,8 +1,15 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { config } from './config.js';
-import { pool, getCourses, getCourseById, testConnection } from './db.js';
-
+import {
+  pool,
+  authPool,
+  adminPool,
+  getCourses,
+  getCourseById,
+  testConnection,
+  closeDatabasePools
+} from './db.js';
 import {
   hashToken,
   hashPassword,
@@ -26,6 +33,7 @@ import { verifyFirebaseGoogleToken } from './firebaseAdmin.js';
 import { isAdminUser, listUsers } from './admin.js';
 import { handleApply } from './apply.js';
 import { handleAdminApplications } from './applications.js';
+import { handlePasswordResetRequest } from './passwordReset.js';
 
 const MAX_BODY_BYTES = 32 * 1024;
 const SESSION_COOKIE = 'isats_session';
@@ -55,6 +63,11 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    // Password recovery via email OTP (Resend).
+    if (await handlePasswordResetRequest(req, res, url.pathname, { readJson, sendJson })) {
+      return;
+    }
+
     // API root
     if (req.method === 'GET' && url.pathname === '/') {
       return sendJson(res, 200, {
@@ -68,6 +81,9 @@ const server = http.createServer(async (req, res) => {
           '/api/admin/enquiries',
           '/api/admin/applications',
           '/api/auth/register',
+          '/api/auth/forgot-password',
+          '/api/auth/verify-reset-otp',
+          '/api/auth/reset-password',
           '/api/auth/login',
           '/api/auth/firebase/google',
           '/api/auth/google',
@@ -81,13 +97,8 @@ const server = http.createServer(async (req, res) => {
 
     // Health check
     if (req.method === 'GET' && url.pathname === '/api/health') {
-      const db = await testConnection();
-
-      return sendJson(res, 200, {
-        ok: true,
-        database: db.database,
-        user: db.user,
-      });
+      await testConnection();
+      return sendJson(res, 200, { ok: true });
     }
 
     // --------------------------------------------------
@@ -126,7 +137,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       const passwordHash = await hashPassword(password);
-      const client = await pool.connect();
+      const client = await authPool.connect();
 
       let user;
 
@@ -220,7 +231,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const result = await pool.query(
+      const result = await authPool.query(
         `SELECT
            u.id,
            u.email,
@@ -357,7 +368,7 @@ const server = http.createServer(async (req, res) => {
       // getCurrentSession(req) reads the incoming request cookie.
       // It cannot read the new cookie just added to the response.
       // Fetch the newly authenticated user's profile directly.
-      const userResult = await pool.query(
+      const userResult = await authPool.query(
         `SELECT
            u.id AS user_id,
            u.email,
@@ -586,7 +597,7 @@ const server = http.createServer(async (req, res) => {
       const token = parseCookies(req)[SESSION_COOKIE];
       const currentHash = token ? hashToken(token) : '';
 
-      const result = await pool.query(
+      const result = await authPool.query(
         `SELECT
            id,
            user_agent,
@@ -633,7 +644,7 @@ const server = http.createServer(async (req, res) => {
 
       const token = parseCookies(req)[SESSION_COOKIE];
 
-      await pool.query(
+      await authPool.query(
         `UPDATE user_sessions
          SET revoked_at = NOW()
          WHERE user_id = $1
@@ -669,7 +680,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const result = await pool.query(
+      const result = await authPool.query(
         `UPDATE user_sessions
          SET revoked_at = NOW()
          WHERE id = $1
@@ -708,7 +719,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const identities = await pool.query(
+      const identities = await authPool.query(
         `SELECT provider
          FROM auth_identities
          WHERE user_id = $1
@@ -760,7 +771,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      await pool.query(
+      await authPool.query(
         `INSERT INTO user_profiles
            (user_id, full_name, phone, preferred_course, updated_at)
          VALUES ($1, $2, $3, $4, NOW())
@@ -778,7 +789,7 @@ const server = http.createServer(async (req, res) => {
         ]
       );
 
-      await pool.query(
+      await authPool.query(
         `UPDATE users
          SET profile_completed = TRUE, updated_at = NOW()
          WHERE id = $1`,
@@ -823,16 +834,14 @@ const server = http.createServer(async (req, res) => {
       }
       const canonicalCourseName = courseResult.rows[0].name;
 
-      const saved = await pool.query(
-        `INSERT INTO course_enquiries (full_name, phone, interested_course)
-         VALUES ($1, $2, $3) RETURNING id, created_at`,
-        [fullName, phone, canonicalCourseName]
+      const enquiryId = crypto.randomUUID();
+      const createdAt = new Date();
+      await pool.query(
+        `INSERT INTO course_enquiries (id, full_name, phone, interested_course, created_at)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [enquiryId, fullName, phone, canonicalCourseName, createdAt]
       );
-      return sendJson(res, 201, {
-        ok: true,
-        enquiryId: saved.rows[0].id,
-        createdAt: saved.rows[0].created_at,
-      });
+      return sendJson(res, 201, { ok: true, enquiryId, createdAt });
     }
 
     // --------------------------------------------------
@@ -858,7 +867,7 @@ const server = http.createServer(async (req, res) => {
       const session = await getCurrentSession(req);
       if (!session) return sendJson(res, 401, { ok: false, error: 'Sign in required.' });
       if (!isAdminUser(session)) return sendJson(res, 403, { ok: false, error: 'Admin access required.' });
-      const result = await pool.query(
+      const result = await adminPool.query(
         `SELECT id, full_name, phone, interested_course, status, created_at, updated_at
            FROM course_enquiries ORDER BY created_at DESC LIMIT 2000`
       );
@@ -882,7 +891,7 @@ const server = http.createServer(async (req, res) => {
       if (!allowedStatuses.has(body.status)) {
         return sendJson(res, 400, { ok: false, error: 'Invalid enquiry status.' });
       }
-      const updated = await pool.query(
+      const updated = await adminPool.query(
         `UPDATE course_enquiries SET status = $1, updated_at = NOW()
           WHERE id = $2 RETURNING id, status`,
         [body.status, enquiryStatusMatch[1]]
@@ -1130,7 +1139,8 @@ server.listen(config.port, async () => {
     console.log(
       `PostgreSQL connected successfully: ${db.database}`
     );
-
+    const authDiagnostics = await authPool.query('SELECT current_user as database_user,has_table_privilege(current_user, \'user_sessions\', \'SELECT\') as can_select_user_sessions,has_table_privilege(current_user, \'user_sessions\', \'INSERT\') as can_insert_user_sessions,has_table_privilege(current_user, \'user_sessions\', \'UPDATE\') as can_update_user_sessions,has_table_privilege(current_user, \'user_sessions\', \'DELETE\') as can_delete_user_sessions;');
+    console.log('Auth pool diagnostics:', authDiagnostics.rows[0]);
     await cleanupExpiredAuthRecords();
 
     console.log('Expired authentication records cleaned.');
@@ -1173,9 +1183,12 @@ async function shutdown() {
   server.close();
 
   try {
-    await pool.end();
-  } finally {
+    await closeDatabasePools();
+    console.log('All PostgreSQL pools closed.');
     process.exit(0);
+  } catch (error) {
+    console.error('Database shutdown error:', error);
+    process.exit(1);
   }
 }
 

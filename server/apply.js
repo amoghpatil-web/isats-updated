@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { pool } from './db.js';
 import { getCurrentSession } from './auth.js';
@@ -8,14 +9,38 @@ const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
 
 const STATUS_LABELS = { tenth: '10th pass', twelfth: '12th pass', graduate: 'Degree / Diploma' };
 
-// ---- very small rate limit: 5 applications per IP per 15 minutes ----
+// In-process fallback limiter: 5 submissions/IP per 15 minutes.
+// For multiple server instances, replace this with a shared Redis-backed limiter.
+const RATE_WINDOW_MS = 15 * 60 * 1000;
+const RATE_LIMIT = 5;
+const MAX_TRACKED_IPS = 10_000;
 const hits = new Map();
+let lastRateLimitSweep = 0;
 function tooManyRequests(ip) {
   const now = Date.now();
-  const recent = (hits.get(ip) || []).filter((t) => now - t < 15 * 60 * 1000);
-  if (recent.length >= 5) { hits.set(ip, recent); return true; }
+  const key = (typeof ip === 'string' && ip.trim()) ? ip.slice(0, 128) : 'unknown';
+
+  // Sweep periodically so inactive IPs do not accumulate forever.
+  if (now - lastRateLimitSweep >= 60_000) {
+    for (const [trackedIp, timestamps] of hits) {
+      const active = timestamps.filter((time) => now - time < RATE_WINDOW_MS);
+      if (active.length) hits.set(trackedIp, active);
+      else hits.delete(trackedIp);
+    }
+    lastRateLimitSweep = now;
+  }
+
+  const recent = (hits.get(key) || []).filter((time) => now - time < RATE_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT) {
+    hits.set(key, recent);
+    return true;
+  }
+
+  // Fail closed when the bounded map is full; do not grow memory without limit.
+  if (!hits.has(key) && hits.size >= MAX_TRACKED_IPS) return true;
+
   recent.push(now);
-  hits.set(ip, recent);
+  hits.set(key, recent);
   return false;
 }
 
@@ -71,7 +96,7 @@ async function readBody(req) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-async function emailCopy(mailer, { fullName, email, phone, status, years, course, attachments }) {
+async function emailCopy(mailer, { fullName, email, phone, status, years, course, documentCount }) {
   const sender = process.env.TITAN_SMTP_USER || 'admin@isatscosmetology.com';
   const to = process.env.APPLICATION_MAIL_TO || 'admin@isatscosmetology.com';
   const cell = 'padding:6px 12px;border:1px solid #e2e8f0';
@@ -84,10 +109,6 @@ async function emailCopy(mailer, { fullName, email, phone, status, years, course
   ]
     .map(([k, v]) => `<tr><td style="${cell}"><b>${k}</b></td><td style="${cell}">${escapeHtml(v)}</td></tr>`)
     .join('');
-  const docRows = attachments
-    .map((a) => `<tr><td style="${cell}">${escapeHtml(a.label)}</td><td style="${cell}">${escapeHtml(a.original)} (${Math.round(a.size / 1024)} KB)</td></tr>`)
-    .join('');
-
   await mailer.sendMail({
     from: `"ISATS Website" <${sender}>`,
     to,
@@ -96,11 +117,9 @@ async function emailCopy(mailer, { fullName, email, phone, status, years, course
     html: `<div style="font-family:Arial,sans-serif;color:#0f172a;max-width:640px">
       <h2 style="margin:0 0 12px">New course application</h2>
       <table style="border-collapse:collapse;margin-bottom:16px">${detailRows}</table>
-      <h3 style="margin:0 0 8px">Documents attached (${attachments.length})</h3>
-      <table style="border-collapse:collapse">${docRows}</table>
-      <p style="color:#475569;font-size:13px;margin-top:16px">Also available on the ISATS admin page. Reply to this email to contact the applicant.</p>
+      <p>${documentCount} document(s) were submitted. Sign in to the ISATS admin page to review or download them securely.</p>
+      <p style="color:#475569;font-size:13px;margin-top:16px">No applicant documents are attached to this email. Reply to contact the applicant.</p>
     </div>`,
-    attachments: attachments.map(({ filename, content, contentType }) => ({ filename, content, contentType })),
   });
 
   try {
@@ -159,12 +178,18 @@ export async function handleApply(req, res, sendJson) {
     for (const [id, label] of Object.entries(expected)) {
       const doc = byId.get(id);
       if (!doc) return sendJson(res, 400, { ok: false, error: `Missing document: ${label}.` });
-      const buffer = Buffer.from(String(doc.data || ''), 'base64');
-      if (!buffer.length || buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
-        return sendJson(res, 400, { ok: false, error: `${label} is not a valid PDF.` });
+      const encoded = typeof doc.data === 'string' ? doc.data : '';
+      // Reject data URLs, whitespace, malformed padding and non-base64 characters.
+      if (!encoded || encoded.length > Math.ceil(MAX_FILE_BYTES / 3) * 4 + 4 ||
+          !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+        return sendJson(res, 400, { ok: false, error: `${label} must be a valid PDF file.` });
       }
-      if (buffer.length > MAX_FILE_BYTES) {
-        return sendJson(res, 400, { ok: false, error: `${label} is larger than 5 MB.` });
+      const buffer = Buffer.from(encoded, 'base64');
+      const pdfText = buffer.toString('latin1');
+      if (!buffer.length || buffer.length > MAX_FILE_BYTES ||
+          buffer.subarray(0, 5).toString('latin1') !== '%PDF-' ||
+          !/%%EOF\s*$/.test(pdfText)) {
+        return sendJson(res, 400, { ok: false, error: `${label} must be a valid PDF file no larger than 5 MB.` });
       }
       total += buffer.length;
       attachments.push({
@@ -183,21 +208,22 @@ export async function handleApply(req, res, sendJson) {
 
     // ---- save in the database (this is what the admin page shows) ----
     const session = await getCurrentSession(req, { touch: false }).catch(() => null);
+    const applicationId = crypto.randomUUID();
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const saved = await client.query(
+      await client.query(
         `INSERT INTO course_applications
-           (user_id, full_name, email, phone, academic_status, course, years)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-        [session?.user_id || null, fullName, email, phone, status, course, status === 'graduate' ? years : null]
+           (id, user_id, full_name, email, phone, academic_status, course, years)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [applicationId, session?.user_id || null, fullName, email, phone, status, course, status === 'graduate' ? years : null]
       );
       for (const a of attachments) {
         await client.query(
           `INSERT INTO application_documents
              (application_id, doc_key, label, file_name, size_bytes, content)
            VALUES ($1, $2, $3, $4, $5, $6)`,
-          [saved.rows[0].id, a.id, a.label, a.original, a.size, a.content]
+          [applicationId, a.id, a.label, a.original, a.size, a.content]
         );
       }
       await client.query('COMMIT');
@@ -212,7 +238,7 @@ export async function handleApply(req, res, sendJson) {
     const mailer = getTransporter();
     if (mailer) {
       try {
-        await emailCopy(mailer, { fullName, email, phone, status, years, course, attachments });
+        await emailCopy(mailer, { fullName, email, phone, status, years, course, documentCount: attachments.length });
       } catch (mailError) {
         console.warn('Application saved, but the email copy failed:', mailError.code || '', mailError.message);
       }

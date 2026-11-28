@@ -44,9 +44,19 @@ pipeline {
         bat '''
         set PGHOST=localhost
         set PGPORT=5432
-        set PGUSER=test
-        set PGPASSWORD=test
-        set PGDATABASE=test
+        set PGUSER=postgres.velblxjwkzpnlqqwhojy
+        set PGPASSWORD=5BANWgkaobFm9At
+        set PGDATABASE=postgres
+        set APP_PGUSER=isats_public.velblxjwkzpnlqqwhojy
+set APP_PGPASSWORD=5BANWgkaobFm9Atpus
+
+# Authentication workflow
+set AUTH_PGUSER=isats_auth.velblxjwkzpnlqqwhojy
+set AUTH_PGPASSWORD=5BANWgkaobFm9Atau
+
+# Admin workflow
+set ADMIN_PGUSER=isats_admin.velblxjwkzpnlqqwhojy
+set ADMIN_PGPASSWORD=5BANWgkaobFm9At
         npm test
         '''
     }

@@ -68,8 +68,8 @@ export default function Header() {
               <Link to="/register" className="isats-nav-cta">Get started <ArrowUpRight size={15} /></Link>
             </>}
             {isAuthenticated && !isAdmin && <Link to="/profile" className="isats-nav-cta">My profile <ArrowUpRight size={15} /></Link>}
-            {isAdmin && <button type="button" className="isats-nav-link" onClick={() => setAdminOpen(true)}>Admin</button>}
-            {!isAdmin && <NavLink to="/admin/login" className={linkClass}>Admin</NavLink>}
+            
+            
           </nav>
 
           <button
@@ -92,8 +92,8 @@ export default function Header() {
               <Link to="/register" className="isats-nav-cta">Create an account <ArrowUpRight size={15} /></Link>
             </>}
             {isAuthenticated && !isAdmin && <Link to="/profile" className="isats-nav-cta">My profile <ArrowUpRight size={15} /></Link>}
-            {isAdmin && <button type="button" className="isats-nav-link" onClick={() => { setAdminOpen(true); setMobileOpen(false); }}>Admin</button>}
-            {!isAdmin && <NavLink to="/admin/login" className={linkClass}>Admin</NavLink>}
+            
+            
           </nav>
         </div>
       </header>

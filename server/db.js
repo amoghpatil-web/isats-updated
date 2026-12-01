@@ -31,7 +31,46 @@ export async function testConnection() {
       configuredUser: config.adminPg.user,
     },
   ];
-  
+  async function diagnoseUserProfilesPermissions() {
+  const connections = [
+    { name: 'PUBLIC', db: pool },
+    { name: 'AUTH', db: authPool },
+    { name: 'ADMIN', db: adminPool },
+  ];
+
+  for (const connection of connections) {
+    try {
+      const { rows } = await connection.db.query(`
+        SELECT
+          current_user,
+          current_database(),
+          has_table_privilege(
+            current_user,
+            'public.user_profiles',
+            'SELECT'
+          ) AS can_select,
+          has_table_privilege(
+            current_user,
+            'public.user_profiles',
+            'INSERT'
+          ) AS can_insert,
+          has_table_privilege(
+            current_user,
+            'public.user_profiles',
+            'UPDATE'
+          ) AS can_update
+      `);
+
+      console.log(
+        `[${connection.name}] user_profiles permissions:`,
+        rows[0]
+      );
+    } catch (error) {
+      console.error(`[${connection.name}]`, error.message);
+    }
+  }
+ }
+ diagnoseUserProfilesPermissions().catch(console.error);
 
   const checks = await Promise.all(
     pools.map(async ({ name, pool: connectionPool, configuredUser }) => {
@@ -60,6 +99,9 @@ export async function testConnection() {
       };
     })
   );
+
+  console.log('\n[DATABASE CONNECTION DETAILS]');
+  console.table(checks);
 
   // All pools must connect to the same database.
   const databaseNames = [

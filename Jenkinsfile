@@ -139,7 +139,7 @@ pipeline {
 
                 echo Checking frontend...
 
-                powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $r=Invoke-WebRequest 'http://localhost:4173/' -UseBasicParsing -TimeoutSec 10; if($r.StatusCode -ne 200){throw 'Frontend returned an unsuccessful status'}; Write-Host 'Frontend health check passed' } catch { Write-Host $_; exit 1 }"
+                powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $r=Invoke-WebRequest 'http://localhost:5173/' -UseBasicParsing -TimeoutSec 10; if($r.StatusCode -ne 200){throw 'Frontend returned an unsuccessful status'}; Write-Host 'Frontend health check passed' } catch { Write-Host $_; exit 1 }"
 
                 if errorlevel 1 exit /b 1
 
@@ -152,7 +152,7 @@ pipeline {
     post {
         success {
             echo 'ISATS CI/CD pipeline completed successfully!'
-            echo 'Frontend: http://localhost:4173'
+            echo 'Frontend: http://localhost:5173'
             echo 'Backend: http://localhost:5001/api/health'
         }
 

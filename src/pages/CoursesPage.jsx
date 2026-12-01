@@ -9,8 +9,7 @@ import AcademicPrompt from '@/components/AcademicPrompt.jsx';
 import { useAcademicStatus } from '@/lib/academicStatus.js';
 import { Button } from '@/components/ui/button.jsx';
 import { ArrowRight, Scissors, Sparkles, Syringe, GraduationCap, MoveUpRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { apiFetch } from './api';
+import { apiFetch } from '@/lib/api';
 const CoursesPage = () => {
   const [academicStatus] = useAcademicStatus();
   const courseCategories = [

@@ -2,7 +2,7 @@
 import { signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider } from './firebase.js';
 import { useEffect, useState } from 'react';
-import { apiFetch } from './api';
+import { apiFetch } from '@/lib/api';
 
 export async function signInWithGoogle() {
   const credential = await signInWithPopup(auth, googleProvider);

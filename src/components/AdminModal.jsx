@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { AdminPanel } from '@/pages/Admin.jsx';
+import { useEffect, useState } from 'react';
+import { apiFetch } from './api';
 
 export default function AdminModal({ open, onClose }) {
   useEffect(() => {
@@ -19,7 +21,7 @@ export default function AdminModal({ open, onClose }) {
   if (!open) return null;
 
   async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    await apiFetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     window.location.assign('/');
   }
 

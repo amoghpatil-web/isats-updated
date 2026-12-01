@@ -1,6 +1,6 @@
 // Sends the admission application (details + PDF documents) to the ISATS server,
 // which emails everything to admin@isatscosmetology.com (see server/apply.js).
-
+import { apiFetch } from './api';
 const toBase64 = (file) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -22,7 +22,7 @@ export async function submitApplication({ details, documents }) {
     ),
   };
 
-  const response = await fetch('/api/apply', {
+  const response = await apifetch('/api/apply', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

@@ -9,6 +9,13 @@ export default defineConfig({
       '/api': 'http://localhost:5001',
     },
   },
+  preview: {
+    allowedHosts: [
+      'isatscosmetology.com',
+      'www.isatscosmetology.com',
+      '.onrender.com',
+    ],
+  },
   resolve: {
     alias: {
       '@': path.resolve(process.cwd(), 'src'),

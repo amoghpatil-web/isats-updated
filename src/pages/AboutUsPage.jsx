@@ -7,7 +7,8 @@ import Footer from '@/components/Footer.jsx';
 import WhatsAppButton from '@/components/WhatsAppButton.jsx';
 import { Target, Lightbulb, Users, Award, BookOpen, Building2, Briefcase, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
-
+import { useEffect, useState } from 'react';
+import { apiFetch } from './api';
 const missionPillars = [
   { icon: BookOpen, number: '01', title: 'Industry-oriented training', description: 'Our curriculum is designed in collaboration with industry experts to ensure you learn the most relevant and up-to-date skills demanded by employers.' },
   { icon: Award, number: '02', title: 'Affordable education', description: 'We believe quality education should be accessible to all. Our competitive fee structure and flexible payment options make professional training achievable for everyone.' },

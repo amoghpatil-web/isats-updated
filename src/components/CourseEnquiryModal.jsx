@@ -6,6 +6,8 @@ import { validatePhone } from '@/lib/phone.js';
 import { CONTACT } from '@/data/contactInfo.js';
 import { ACADEMIC_OPTIONS, useAcademicStatus } from '@/lib/academicStatus.js';
 import { coursesAvailableFor, courseLabel } from '@/lib/courseAccess.js';
+import { useEffect, useState } from 'react';
+import { apiFetch } from './api';
 
 export default function CourseEnquiryModal({ course, open, onClose }) {
   const [name, setName] = useState('');
@@ -80,7 +82,7 @@ export default function CourseEnquiryModal({ course, open, onClose }) {
 
     setBusy(true);
     try {
-      const response = await fetch('/api/enquiries', {
+      const response = await apiFetch('/api/enquiries', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

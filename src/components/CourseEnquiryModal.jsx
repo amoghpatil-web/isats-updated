@@ -7,7 +7,7 @@ import { CONTACT } from '@/data/contactInfo.js';
 import { ACADEMIC_OPTIONS, useAcademicStatus } from '@/lib/academicStatus.js';
 import { coursesAvailableFor, courseLabel } from '@/lib/courseAccess.js';
 import { useEffect, useState } from 'react';
-import { apiFetch } from './api';
+import { apiFetch } from '@/lib/api';
 
 export default function CourseEnquiryModal({ course, open, onClose }) {
   const [name, setName] = useState('');

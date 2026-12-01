@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PhoneInput from '@/components/PhoneInput.jsx';
 import { validatePhone } from '@/lib/phone.js';
-
+import { useEffect, useState } from 'react';
+import { apiFetch } from './api';
 
 export default function Profile({ completionOnly = false }) {
   const navigate = useNavigate();
@@ -18,7 +19,7 @@ export default function Profile({ completionOnly = false }) {
   const [saving, setSaving] = useState(false);
 
   const loadSessions = useCallback(async () => {
-    const response = await fetch('/api/auth/sessions', { credentials: 'include' });
+    const response = await apiFetch('/api/auth/sessions', { credentials: 'include' });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Could not load active sessions.');
     setSessions(result.sessions || []);

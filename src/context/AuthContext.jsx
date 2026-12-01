@@ -8,7 +8,7 @@ import React, {
 } from 'react';
 
 import { useLocation } from 'react-router-dom';
-
+import { apiFetch } from '../lib/api';
 const AuthContext = createContext(null);
 
 const AUTH_ROUTES = ['/login', '/register', '/admin/login'];
@@ -25,9 +25,7 @@ export function AuthProvider({ children }) {
     setStatus('checking');
 
     try {
-      const response = await fetch('/api/auth/me', {
-        credentials: 'include'
-      });
+      const response = await apiFetch('/api/auth/me');
 
       const result = await response.json();
 

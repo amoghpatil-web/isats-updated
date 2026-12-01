@@ -1,6 +1,8 @@
 
 import { signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider } from './firebase.js';
+import { useEffect, useState } from 'react';
+import { apiFetch } from './api';
 
 export async function signInWithGoogle() {
   const credential = await signInWithPopup(auth, googleProvider);
@@ -8,7 +10,7 @@ export async function signInWithGoogle() {
   try {
     const idToken = await credential.user.getIdToken();
 
-    const response = await fetch('/api/auth/firebase/google', {
+    const response = await apiFetch('/api/auth/firebase/google', {
       method: 'POST',
       credentials: 'include',
       headers: {

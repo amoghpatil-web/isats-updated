@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useEffect, useState } from 'react';
+
 import { apiFetch } from './api';
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');

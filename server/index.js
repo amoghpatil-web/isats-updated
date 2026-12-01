@@ -1002,27 +1002,22 @@ function applySecurityHeaders(res) {
 function applyCors(req, res) {
   const origin = req.headers.origin;
 
-  if (origin && origin === config.appOrigin) {
+  if (origin && allowedOrigins.has(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader(
-      'Access-Control-Allow-Credentials',
-      'true'
-    );
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Vary', 'Origin');
     res.setHeader(
       'Access-Control-Allow-Methods',
       'GET, POST, PATCH, DELETE, OPTIONS'
     );
-    res.setHeader(
-      'Access-Control-Allow-Headers',
-      'Content-Type'
-    );
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   }
 }
 
 function isAllowedOrigin(req) {
   const origin = req.headers.origin;
-
+  return !origin || allowedOrigins.has(origin);
+}
   // Browser requests carrying cookies must use the configured origin.
   return !origin || origin === config.appOrigin;
 }

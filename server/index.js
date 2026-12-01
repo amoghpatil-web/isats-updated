@@ -1019,9 +1019,7 @@ function isAllowedOrigin(req) {
   return !origin || allowedOrigins.has(origin);
 }
   // Browser requests carrying cookies must use the configured origin.
-  return !origin || origin === config.appOrigin;
-}
-
+ 
 // --------------------------------------------------
 // JSON RESPONSE
 // --------------------------------------------------

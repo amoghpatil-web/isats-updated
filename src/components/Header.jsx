@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ArrowUpRight } from 'lucide-react';
 import AdminModal from '@/components/AdminModal.jsx';
+import { useEffect, useState } from 'react';
+import { apiFetch } from './api';
 
 export default function Header() {
   const location = useLocation();
@@ -16,7 +18,7 @@ export default function Header() {
     let active = true;
     async function checkAuthentication() {
       try {
-        const response = await fetch('/api/auth/me', { credentials: 'include' });
+        const response = await apiFetch('/api/auth/me', { credentials: 'include' });
         const result = await response.json();
         if (!active) return;
         const authenticated = Boolean(result.authenticated);

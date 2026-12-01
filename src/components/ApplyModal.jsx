@@ -7,7 +7,7 @@ import { ACADEMIC_OPTIONS, useAcademicStatus } from '@/lib/academicStatus.js';
 import { coursesAvailableFor, courseLabel } from '@/lib/courseAccess.js';
 import { submitApplication } from '@/lib/applicationApi.js';
 import { useEffect, useState } from 'react';
-import { apiFetch } from './api';
+import { apiFetch } from '@/lib/api';
 const MAX_FILE_MB = 5;
 const MAX_TOTAL_MB = 15;
 const YEAR_OPTIONS = [1, 2, 3, 4, 5, 6];

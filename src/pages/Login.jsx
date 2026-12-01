@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { signInWithGoogle } from '../googleSignIn.js';
+import { useEffect, useState } from 'react';
+import { apiFetch } from './api';
 
 const authErrors = {
   google_cancelled: 'Google sign-in was cancelled.',
@@ -27,7 +29,7 @@ export default function Login() {
     setError('');
     setBusy(true);
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await apiFetch('/api/auth/login', {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })

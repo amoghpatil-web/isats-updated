@@ -22,7 +22,7 @@ export async function submitApplication({ details, documents }) {
     ),
   };
 
-  const response = await apifetch('/api/apply', {
+  const response = await apiFetch('/api/apply', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

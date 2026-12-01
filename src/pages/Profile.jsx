@@ -58,7 +58,7 @@ export default function Profile({ completionOnly = false }) {
       
     setSaving(true);
     try {
-      const response = await fetch('/api/profile', {
+      const response = await apiFetch('/api/profile', {
         method: 'PATCH', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profile),
@@ -77,7 +77,7 @@ export default function Profile({ completionOnly = false }) {
 
   async function logout() {
     try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      await apiFetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     } finally {
       navigate('/', { replace: true });
       window.location.reload();
@@ -88,7 +88,7 @@ export default function Profile({ completionOnly = false }) {
     setError('');
     setNotice('');
     try {
-      const response = await fetch(`/api/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' });
+      const response = await apiFetch(`/api/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not sign out that device.');
       await loadSessions();
@@ -101,7 +101,7 @@ export default function Profile({ completionOnly = false }) {
   async function logoutOtherSessions() {
     setError('');
     try {
-      const response = await fetch('/api/auth/sessions', { method: 'DELETE', credentials: 'include' });
+      const response = await apiFetch('/api/auth/sessions', { method: 'DELETE', credentials: 'include' });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not sign out other devices.');
       await loadSessions();

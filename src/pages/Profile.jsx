@@ -29,7 +29,7 @@ export default function Profile({ completionOnly = false }) {
     let active = true;
     async function load() {
       try {
-        const response = await fetch('/api/profile', { credentials: 'include' });
+        const response = await apiFetch('/api/profile');
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Could not load profile.');
         if (!active) return;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { titanMailLink } from '@/data/contactInfo.js';
 import { useEffect, useState } from 'react';
-import { apiFetch } from './api';
+import { apiFetch } from '@/lib/api';
 
 const fmt = (value) => value ? new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 const STATUS_LABELS = { new: 'New', contacted: 'Contacted', follow_up: 'Follow-up', converted: 'Converted', closed: 'Closed' };

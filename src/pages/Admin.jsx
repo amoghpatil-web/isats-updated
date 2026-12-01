@@ -43,7 +43,7 @@ export function AdminPanel() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/admin/enquiries', { credentials: 'include' })
+    apiFetch('/api/admin/enquiries', { credentials: 'include' })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Could not load course enquiries.');
@@ -75,7 +75,7 @@ export function AdminPanel() {
   async function updateStatus(id, status) {
     setUpdatingId(id); setError('');
     try {
-      const response = await fetch(`/api/admin/enquiries/${id}/status`, {
+      const response = await apiFetch(`/api/admin/enquiries/${id}/status`, {
         method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
       });
@@ -89,7 +89,7 @@ export function AdminPanel() {
   async function updateApplicationStatus(id, status) {
     setUpdatingId(id); setError('');
     try {
-      const response = await fetch(`/api/admin/applications/${id}/status`, {
+      const response = await apiFetch(`/api/admin/applications/${id}/status`, {
         method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
       });
@@ -234,7 +234,7 @@ export function AdminPanel() {
 export default function Admin() {
   const navigate = useNavigate();
   async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    await apiFetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     navigate('/login', { replace: true });
   }
   return (

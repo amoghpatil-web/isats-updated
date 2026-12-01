@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PhoneInput from '@/components/PhoneInput.jsx';
 import { validatePhone } from '@/lib/phone.js';
-import { useEffect, useState } from 'react';
+
 import { apiFetch } from '@/lib/api';
 
 export default function Profile({ completionOnly = false }) {

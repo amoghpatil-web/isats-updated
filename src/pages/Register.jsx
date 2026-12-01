@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { signInWithGoogle } from '../googleSignIn.js';
-
+import { apiFetch } from '@/lib/api';
 export default function Register() {
   const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
@@ -19,7 +19,7 @@ export default function Register() {
     if (password.length < 8) { setError('Use a password with at least 8 characters.'); return; }
     setBusy(true);
     try {
-      const response = await fetch('/api/auth/register', {
+      const response = await apiFetch('/api/auth/register', {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fullName: fullName.trim(), email: email.trim(), password })

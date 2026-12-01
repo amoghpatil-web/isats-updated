@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { AdminPanel } from '@/pages/Admin.jsx';
 import { useEffect, useState } from 'react';
-import { apiFetch } from './api';
+import { apiFetch } from '@/lib/api';
 
 export default function AdminModal({ open, onClose }) {
   useEffect(() => {

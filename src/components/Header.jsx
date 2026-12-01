@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ArrowUpRight } from 'lucide-react';
 import AdminModal from '@/components/AdminModal.jsx';
-import { useEffect, useState } from 'react';
+
 import { apiFetch } from '@/lib/api';
 export default function Header() {
   const location = useLocation();

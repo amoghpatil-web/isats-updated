@@ -2,7 +2,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { apiFetch } from './api';
+import { apiFetch } from '@/lib/api';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();

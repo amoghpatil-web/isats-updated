@@ -48,7 +48,7 @@ function requiredPoolConfig(userKey, passwordKey, max) {
 }
 
 export const config = {
-  port: Number(process.env.API_PORT || 5001),
+  port: Number(process.env.PORT || process.env.API_PORT || 5001),
   // Public workflow role: course reads and public submissions only.
   pg: requiredPoolConfig('APP_PGUSER', 'APP_PGPASSWORD', Number(process.env.APP_PGPOOL_MAX || 3)),
   // Authentication role: users, identities, profiles, sessions and OAuth states.

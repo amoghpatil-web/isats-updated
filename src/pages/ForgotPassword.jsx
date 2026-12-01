@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { apiFetch } from './api';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -15,7 +17,7 @@ export default function ForgotPassword() {
     event.preventDefault();
     setError(''); setMessage(''); setBusy(true);
     try {
-      const response = await fetch('/api/auth/forgot-password', {
+      const response = await apiFetch('/api/auth/forgot-password', {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim().toLowerCase() }),

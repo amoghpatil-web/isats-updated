@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { titanMailLink } from '@/data/contactInfo.js';
+import { useEffect, useState } from 'react';
+import { apiFetch } from './api';
 
 const fmt = (value) => value ? new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 const STATUS_LABELS = { new: 'New', contacted: 'Contacted', follow_up: 'Follow-up', converted: 'Converted', closed: 'Closed' };
@@ -21,20 +23,20 @@ export function AdminPanel() {
 
   async function loadEnquiries() {
     setError('');
-    const response = await fetch('/api/admin/enquiries', { credentials: 'include' });
+    const response = await apiFetch('/api/admin/enquiries', { credentials: 'include' });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Could not load course enquiries.');
     setEnquiries(result.enquiries || []);
   }
 
   async function loadUsers() {
-    const response = await fetch('/api/admin/users', { credentials: 'include' });
+    const response = await apiFetch('/api/admin/users', { credentials: 'include' });
     const result = await response.json();
     if (response.ok) setUsers(result.users || []);
   }
 
   async function loadApplications() {
-    const response = await fetch('/api/admin/applications', { credentials: 'include' });
+    const response = await apiFetch('/api/admin/applications', { credentials: 'include' });
     const result = await response.json();
     if (response.ok) setApplications(result.applications || []);
   }

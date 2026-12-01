@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { apiFetch } from './api';
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 export async function fetchCourses() {
-  const response = await fetch(`${API_BASE_URL}/api/courses`, {
+  const response = await apiFetch(`/api/courses`, {
     method: 'GET',
     headers: {
       Accept: 'application/json',

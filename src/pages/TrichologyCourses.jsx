@@ -38,9 +38,7 @@ const TrichologyCourses = () => {
                 Trichology Certification Program
               </h1>
               <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-                Complete knowledge. Clinical expertise. Confident care.{connected && <span className="block mt-2 text-xs font-medium text-emerald-600">Live course data • PostgreSQL</span>}
-              </p>
-            </motion.div>
+                Complete knowledge. Clinical expertise. Confident care.
           </div>
         </section>
 

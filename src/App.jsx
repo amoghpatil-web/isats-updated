@@ -910,7 +910,15 @@ function App() {
     setCheckedConsent(true);
   }, []);
 
-  if (!checkedConsent) return null;
+  if (!checkedConsent) {
+     return (
+        <div className="startup-loader">
+        <div className="startup-logo">ISATS</div>
+        <div className="startup-spinner"></div>
+        <p>Loading website...</p>
+      </div>
+     );
+   }
 
   const isPolicyPage =
     window.location.pathname === '/privacy-policy' ||

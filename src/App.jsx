@@ -1,5 +1,10 @@
 
-import React, { useEffect, useState } from 'react';
+import React, {
+  lazy,
+  Suspense,
+  useEffect,
+  useState
+} from 'react';
 import {
   Route,
   Routes,
@@ -10,20 +15,39 @@ import {
 import ScrollToTop from '@/components/ScrollToTop.jsx';
 import { AuthProvider, useAuth } from '@/context/AuthContext.jsx';
 
-import HomePage from '@/pages/HomePage.jsx';
-import AboutUsPage from '@/pages/AboutUsPage.jsx';
-import CoursesPage from '@/pages/CoursesPage.jsx';
-import TrichologyCourses from '@/pages/TrichologyCourses.jsx';
-import AestheticsCourses from '@/pages/AestheticsCourses.jsx';
-import ClinicalAestheticsCourses from '@/pages/ClinicalAestheticsCourses.jsx';
-import ContactUsPage from '@/pages/ContactUsPage.jsx';
+const HomePage = lazy(() => import('@/pages/HomePage.jsx'));
+const AboutUsPage = lazy(() => import('@/pages/AboutUsPage.jsx'));
+const CoursesPage = lazy(() => import('@/pages/CoursesPage.jsx'));
 
-import Login from '@/pages/Login.jsx';
-import Register from '@/pages/Register.jsx';
-import ForgotPassword from '@/pages/ForgotPassword.jsx';
-import ResetPassword from '@/pages/ResetPassword.jsx';
-import Profile from '@/pages/Profile.jsx';
-import Admin from '@/pages/Admin.jsx';
+const TrichologyCourses = lazy(
+  () => import('@/pages/TrichologyCourses.jsx')
+);
+
+const AestheticsCourses = lazy(
+  () => import('@/pages/AestheticsCourses.jsx')
+);
+
+const ClinicalAestheticsCourses = lazy(
+  () => import('@/pages/ClinicalAestheticsCourses.jsx')
+);
+
+const ContactUsPage = lazy(
+  () => import('@/pages/ContactUsPage.jsx')
+);
+
+const Login = lazy(() => import('@/pages/Login.jsx'));
+const Register = lazy(() => import('@/pages/Register.jsx'));
+
+const ForgotPassword = lazy(
+  () => import('@/pages/ForgotPassword.jsx')
+);
+
+const ResetPassword = lazy(
+  () => import('@/pages/ResetPassword.jsx')
+);
+
+const Profile = lazy(() => import('@/pages/Profile.jsx'));
+const Admin = lazy(() => import('@/pages/Admin.jsx'));
 
 import { Toaster } from '@/components/ui/toaster.jsx';
 
@@ -753,13 +777,23 @@ function RequireAuth({ children }) {
 /* =====================================================
    WEBSITE ROUTES
 ===================================================== */
-
+function PageLoading() {
+  return (
+    <div className="startup-loader">
+      <div className="startup-logo">ISATS</div>
+      <div className="startup-spinner"></div>
+      <p>Loading page...</p>
+    </div>
+  );
+}
 function MainWebsite() {
   return (
     <>
       <ScrollToTop />
 
-      <Routes>
+      <Suspense fallback={<PageLoading />}>
+       
+         <Routes>
         {/* Public pages */}
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<AboutUsPage />} />
@@ -841,6 +875,7 @@ function MainWebsite() {
           element={<Navigate to="/" replace />}
         />
       </Routes>
+      </Suspense>
     </>
   );
 }

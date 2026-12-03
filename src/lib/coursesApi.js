@@ -1,11 +1,23 @@
-import { useEffect, useState } from 'react';
 
+import { useEffect, useState } from 'react';
 import { apiFetch } from './api';
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+function filterCoursesByCategory(courses, category) {
+  if (!Array.isArray(courses)) return [];
+
+  if (!category) return courses;
+
+  const expectedCategory = String(category).trim().toLowerCase();
+
+  return courses.filter(
+    course =>
+      String(course?.category || '').trim().toLowerCase() ===
+      expectedCategory
+  );
+}
 
 export async function fetchCourses() {
-  const response = await apiFetch(`/api/courses`, {
+  const response = await apiFetch('/api/courses', {
     method: 'GET',
     headers: {
       Accept: 'application/json',
@@ -15,19 +27,26 @@ export async function fetchCourses() {
 
   const payload = await response.json().catch(() => ({}));
 
-  if (!response.ok || !payload.ok) {
+  if (!response.ok || payload?.ok !== true) {
     throw new Error(
-      payload.message ||
-      payload.error ||
-      'Unable to load courses from PostgreSQL'
+      payload?.message ||
+      payload?.error ||
+      `Course API returned HTTP ${response.status}`
     );
   }
 
-  return Array.isArray(payload.courses) ? payload.courses : [];
+  if (!Array.isArray(payload.courses)) {
+    throw new Error('Invalid courses payload received from API');
+  }
+
+  return payload.courses;
 }
 
 export function useCourses(category = null, fallbackCourses = []) {
-  const [courses, setCourses] = useState([]);
+  const [courses, setCourses] = useState(() =>
+    filterCoursesByCategory(fallbackCourses, category)
+  );
+
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState(null);
@@ -36,36 +55,40 @@ export function useCourses(category = null, fallbackCourses = []) {
     let cancelled = false;
 
     async function load() {
-      try {
-        setLoading(true);
-        setError(null);
+      setLoading(true);
+      setError(null);
 
+      try {
         const allCourses = await fetchCourses();
 
         if (cancelled) return;
 
-        const filtered = category
-          ? allCourses.filter(
-              course => course.category === category
-            )
-          : allCourses;
+        const matchingCourses = filterCoursesByCategory(
+          allCourses,
+          category
+        );
 
-        setCourses(filtered);
+        if (matchingCourses.length === 0) {
+          throw new Error(
+            `No course records found for category: ${category}`
+          );
+        }
+
+        setCourses(matchingCourses);
         setConnected(true);
 
       } catch (err) {
         if (cancelled) return;
 
-        console.error('Course API error:', err);
+        console.error('[Course API]', {
+          category,
+          error: err.message,
+        });
 
-        // Use existing catalogue data if PostgreSQL is unavailable.
-        const fallback = category
-          ? fallbackCourses.filter(
-              course => course.category === category
-            )
-          : fallbackCourses;
+        setCourses(
+          filterCoursesByCategory(fallbackCourses, category)
+        );
 
-        setCourses(fallback);
         setConnected(false);
         setError(err);
 

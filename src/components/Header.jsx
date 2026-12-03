@@ -7,37 +7,28 @@ import { apiFetch } from '@/lib/api';
 export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { isAuthenticated, isAdmin } = useAuth();
   const [adminOpen, setAdminOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const shouldOpenAdmin = location.state?.openAdmin === true;
 
   useEffect(() => {
     let active = true;
-    async function checkAuthentication() {
-      try {
-        const response = await apiFetch('/api/auth/me', { credentials: 'include' });
-        const result = await response.json();
-        if (!active) return;
-        const authenticated = Boolean(result.authenticated);
-        const admin = Boolean(authenticated && result.user?.isAdmin);
-        setIsAuthenticated(authenticated);
-        setIsAdmin(admin);
-        if (admin && shouldOpenAdmin) {
-          setAdminOpen(true);
-          navigate(location.pathname, { replace: true, state: null });
-        }
-      } catch {
-        if (!active) return;
-        setIsAuthenticated(false);
-        setIsAdmin(false);
-      }
-    }
-    checkAuthentication();
-    return () => { active = false; };
-  }, [location.pathname, shouldOpenAdmin, navigate]);
+  useEffect(() => {
+   if (isAdmin && shouldOpenAdmin) {
+     setAdminOpen(true);
 
+    navigate(location.pathname, {
+      replace: true,
+      state: null
+    });
+  }
+}, [
+  isAdmin,
+  shouldOpenAdmin,
+  navigate,
+  location.pathname
+]);
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);

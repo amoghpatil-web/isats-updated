@@ -26,21 +26,27 @@ const TrichologyCourses = () => {
         <Header />
 
         {/* Hero Section */}
-        <section className="bg-gradient-to-br from-primary/5 via-background to-accent/5 py-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="text-center"
-            >
-              <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6" style={{ letterSpacing: '-0.02em' }}>
-                Trichology Certification Program
-              </h1>
-              <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-                Complete knowledge. Clinical expertise. Confident care.
-          </div>
-        </section>
+<section className="bg-gradient-to-br from-primary/5 via-background to-accent/5 py-20">
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.6 }}
+      className="text-center"
+    >
+      <h1
+        className="text-4xl md:text-5xl font-bold text-foreground mb-6"
+        style={{ letterSpacing: '-0.02em' }}
+      >
+        Trichology Certification Program
+      </h1>
+
+      <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+        Complete knowledge. Clinical expertise. Confident care.
+      </p>
+    </motion.div>
+  </div>
+</section>
 
         {/* Courses Grid Section */}
         <section className="py-20 bg-background">

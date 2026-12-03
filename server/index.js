@@ -47,6 +47,8 @@ const allowedOrigins = new Set([
   config.frontendUrl,
   'https://isatscosmetology.com',
   'https://www.isatscosmetology.com',
+  'https://isats-updated-4-nine.vercel.app',
+  'https://isatscosmetology.vercel.app',
 ].filter(Boolean));
 const server = http.createServer(async (req, res) => {
   const url = new URL(

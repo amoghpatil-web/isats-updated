@@ -38,6 +38,16 @@ import { handlePasswordResetRequest } from './passwordReset.js';
 const MAX_BODY_BYTES = 32 * 1024;
 const SESSION_COOKIE = 'isats_session';
 
+// --------------------------------------------------
+// CORS ALLOWED ORIGINS
+// --------------------------------------------------
+
+const allowedOrigins = new Set([
+  config.appOrigin,
+  config.frontendUrl,
+  'https://isatscosmetology.com',
+  'https://www.isatscosmetology.com',
+].filter(Boolean));
 const server = http.createServer(async (req, res) => {
   const url = new URL(
     req.url,
@@ -999,6 +1009,10 @@ function applySecurityHeaders(res) {
 // --------------------------------------------------
 // CORS
 // --------------------------------------------------
+// --------------------------------------------------
+// CORS
+// --------------------------------------------------
+
 function applyCors(req, res) {
   const origin = req.headers.origin;
 
@@ -1006,16 +1020,22 @@ function applyCors(req, res) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Vary', 'Origin');
+
     res.setHeader(
       'Access-Control-Allow-Methods',
       'GET, POST, PATCH, DELETE, OPTIONS'
     );
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type'
+    );
   }
 }
 
 function isAllowedOrigin(req) {
   const origin = req.headers.origin;
+
   return !origin || allowedOrigins.has(origin);
 }
   // Browser requests carrying cookies must use the configured origin.

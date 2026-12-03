@@ -26,7 +26,7 @@ export async function fetchCourses() {
   return Array.isArray(payload.courses) ? payload.courses : [];
 }
 
-export function useCourses(category = null) {
+export function useCourses(category = null, fallbackCourses = []) {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
@@ -46,20 +46,29 @@ export function useCourses(category = null) {
 
         const filtered = category
           ? allCourses.filter(
-              (course) => course.category === category
+              course => course.category === category
             )
           : allCourses;
 
         setCourses(filtered);
         setConnected(true);
+
       } catch (err) {
         if (cancelled) return;
 
         console.error('Course API error:', err);
 
-        setCourses([]);
+        // Use existing catalogue data if PostgreSQL is unavailable.
+        const fallback = category
+          ? fallbackCourses.filter(
+              course => course.category === category
+            )
+          : fallbackCourses;
+
+        setCourses(fallback);
         setConnected(false);
         setError(err);
+
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -72,7 +81,7 @@ export function useCourses(category = null) {
     return () => {
       cancelled = true;
     };
-  }, [category]);
+  }, [category, fallbackCourses]);
 
   return {
     courses,

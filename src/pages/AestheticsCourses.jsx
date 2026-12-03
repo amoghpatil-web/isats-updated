@@ -38,7 +38,7 @@ const AestheticsCourses = () => {
                 Advanced CTL Program
               </h1>
               <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-                Advanced cosmetology, trichology, skin aesthetics and laser training — complete knowledge, clinical expertise and confident care.{connected && <span className="block mt-2 text-xs font-medium text-emerald-600">Live course data • PostgreSQL</span>}
+                Advanced cosmetology, trichology, skin aesthetics and laser training — complete knowledge, clinical expertise and confident care.
               </p>
             </motion.div>
           </div>
